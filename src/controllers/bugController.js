@@ -149,9 +149,19 @@ export const createBug = async (req, res) => {
   }
 };
 
+
 export const getBugs = async (req, res) => {
   try {
     const { workspaceId, projectId } = req.params;
+
+    const {
+      search = "",
+      status,
+      severity,
+      priority,
+      page = "1",
+      limit = "10",
+    } = req.query;
 
     if (
       !mongoose.isValidObjectId(workspaceId) ||
@@ -160,6 +170,71 @@ export const getBugs = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid workspace or project ID",
+      });
+    }
+
+    const currentPage = Number(page);
+    const pageLimit = Number(limit);
+
+    if (
+      !Number.isInteger(currentPage) ||
+      !Number.isInteger(pageLimit) ||
+      currentPage < 1 ||
+      pageLimit < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters",
+      });
+    }
+
+    if (pageLimit > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Maximum limit is 100",
+      });
+    }
+
+    if (typeof search !== "string" || search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid search query",
+      });
+    }
+
+    const allowedStatuses = [
+      "new",
+      "under_review",
+      "assigned",
+      "in_progress",
+      "fixed",
+      "reopened",
+      "closed",
+      "rejected",
+      "duplicate",
+    ];
+
+    const allowedSeverities = ["critical", "high", "medium", "low"];
+    const allowedPriorities = ["urgent", "high", "medium", "low"];
+
+    if (status && !allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status filter",
+      });
+    }
+
+    if (severity && !allowedSeverities.includes(severity)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid severity filter",
+      });
+    }
+
+    if (priority && !allowedPriorities.includes(priority)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid priority filter",
       });
     }
 
@@ -189,17 +264,49 @@ export const getBugs = async (req, res) => {
       });
     }
 
-    const bugs = await Bug.find({
+    const query = {
       workspace: workspaceId,
       project: projectId,
-    })
+    };
+
+    if (search.trim()) {
+      const escapedSearch = search.trim().replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      query.title = {
+        $regex: escapedSearch,
+        $options: "i",
+      };
+    }
+
+    if (status) query.status = status;
+    if (severity) query.severity = severity;
+    if (priority) query.priority = priority;
+
+    const totalBugs = await Bug.countDocuments(query);
+
+    const bugs = await Bug.find(query)
       .populate("reporter", "name email avatar")
       .populate("assignee", "name email avatar")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((currentPage - 1) * pageLimit)
+      .limit(pageLimit);
+
+    const totalPages = Math.ceil(totalBugs / pageLimit);
 
     return res.status(200).json({
       success: true,
       count: bugs.length,
+      pagination: {
+        totalBugs,
+        currentPage,
+        limit: pageLimit,
+        totalPages,
+        hasNextPage: currentPage < totalPages,
+        hasPrevPage: currentPage > 1,
+      },
       data: bugs,
     });
   } catch (error) {
@@ -211,6 +318,7 @@ export const getBugs = async (req, res) => {
     });
   }
 };
+
 export const getBug = async (req, res) => {
   try {
     const { workspaceId, projectId, bugId } = req.params;
