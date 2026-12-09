@@ -25,6 +25,11 @@ const workspaceSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    status: {
+  type: String,
+  enum: ["active", "archived"],
+  default: "active",
+},
   },
   {
     timestamps: true,

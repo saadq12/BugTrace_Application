@@ -97,6 +97,11 @@ const bugSchema = new mongoose.Schema(
         url: String,
         filename: String,
         fileType: String,
+        resourceType: {
+          type: String,
+          enum: ["image", "video"],
+          required: true,
+        },
         uploadedBy: {
           type: mongoose.Schema.Types.ObjectId,
           ref: "User",
@@ -120,7 +125,7 @@ const bugSchema = new mongoose.Schema(
 
 bugSchema.index({ project: 1, status: 1 });
 bugSchema.index({ workspace: 1, assignee: 1 });
-bugSchema.index({ reference: 1 });
+;
 
 const Bug = mongoose.model("Bug", bugSchema);
 
