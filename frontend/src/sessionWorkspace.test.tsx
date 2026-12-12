@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
   getDashboard: vi.fn(),
   getNotifications: vi.fn(),
+  markNotificationRead: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
+  deleteNotification: vi.fn(),
 }));
 
 vi.mock("./services/authService", () => ({
@@ -34,6 +37,9 @@ vi.mock("./services/dashboardService", () => ({
 }));
 vi.mock("./services/notificationService", () => ({
   getNotifications: mocks.getNotifications,
+  markNotificationRead: mocks.markNotificationRead,
+  markAllNotificationsRead: mocks.markAllNotificationsRead,
+  deleteNotification: mocks.deleteNotification,
 }));
 
 import App from "./App";
@@ -104,6 +110,10 @@ const renderWorkspaceSelection = () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  Object.defineProperty(window, "scrollTo", {
+    value: vi.fn(),
+    writable: true,
+  });
   sessionStorage.clear();
   setAuthState();
   setWorkspaceState();

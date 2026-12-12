@@ -781,6 +781,27 @@ test("QA reopening requires a reason and notifies the assigned developer", async
   assert.equal(reopeningNotification.recipient, "64b000000000000000000117");
 });
 
+test("QA can reopen an already closed bug", async () => {
+  const qa = setupStatusTransition({
+    role: "qa",
+    currentStatus: "closed",
+    assignee: "64b000000000000000000117",
+  });
+  const reopened = response();
+
+  await updateBugStatus(
+    qa.request("reopened", "The regression appeared again."),
+    reopened,
+  );
+
+  assert.equal(reopened.statusCode, 200);
+  assert.equal(qa.bug.status, "reopened");
+  assert.equal(
+    qa.notifications.find((item) => item.type === "qa_reopened")?.recipient,
+    "64b000000000000000000117",
+  );
+});
+
 test("concurrent status writes return conflict and remove their notifications", async () => {
   const { bug, request, deletedNotifications } = setupStatusTransition({
     role: "developer",

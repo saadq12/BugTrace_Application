@@ -14,6 +14,7 @@ import {
 } from "../services/cascadeCleanupService.js";
 import { respondWithDataError } from "../utils/dataErrors.js";
 import { withOptionalTransaction } from "../utils/transactions.js";
+import { BUG_STATUSES } from "../constants/bugStatus.js";
 
 export const createBug = async (req, res) => {
   try {
@@ -273,18 +274,6 @@ export const getBugs = async (req, res) => {
         message: "Invalid search query",
       });
     }
-
-    const allowedStatuses = [
-      "new",
-      "under_review",
-      "assigned",
-      "in_progress",
-      "fixed",
-      "reopened",
-      "closed",
-      "rejected",
-      "duplicate",
-    ];
 
     const allowedSeverities = ["critical", "high", "medium", "low"];
     const allowedPriorities = ["urgent", "high", "medium", "low"];
@@ -972,7 +961,7 @@ export const updateBugStatus = async (req, res) => {
       });
     }
 
-    if (!allowedStatuses.includes(status)) {
+    if (!BUG_STATUSES.includes(status)) {
       return res.status(400).json({
         success: false,
         message: "Invalid bug status",
@@ -1067,7 +1056,7 @@ export const updateBugStatus = async (req, res) => {
         (bug.status === "in_progress" && status === "fixed"));
     const isQaTransition =
       isQa &&
-      bug.status === "fixed" &&
+      ["fixed", "closed"].includes(bug.status) &&
       ["closed", "reopened"].includes(status);
 
     if (!isManagerTransition && !isDeveloperTransition && !isQaTransition) {

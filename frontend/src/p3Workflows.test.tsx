@@ -122,6 +122,7 @@ it("lets the assigned developer mark an in-progress bug fixed with an optional n
 
   renderRoute("/projects/project-1/bugs/bug-1");
 
+  fireEvent.click(await screen.findByRole("button", { name: "In Progress" }));
   fireEvent.change(await screen.findByLabelText("Fix description (optional)"), {
     target: { value: "Patched the null check." },
   });
@@ -149,6 +150,7 @@ it("requires a QA reopen reason before enabling the reopen action", async () => 
 
   renderRoute("/projects/project-1/bugs/bug-1");
 
+  fireEvent.click(await screen.findByRole("button", { name: "Fixed / Awaiting QA" }));
   const reopen = await screen.findByRole("button", { name: "Reopen Bug" });
   expect(reopen.hasAttribute("disabled")).toBe(true);
   fireEvent.change(screen.getByLabelText("Reopen reason"), {
@@ -395,6 +397,7 @@ describe("P3 collaboration and dashboard workflows", () => {
     renderRoute("/projects/project-1/bugs/bug-1");
     expect(await screen.findByRole("heading", { name: "Saving fails" })).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     fireEvent.click(screen.getByRole("button", { name: "Send to review" }));
     await waitFor(() => expect(mocks.updateBugStatus).toHaveBeenCalledWith(
       "workspace-1",

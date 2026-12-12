@@ -9,7 +9,6 @@ import { getApiErrorMessage } from "../lib/apiErrors";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { ErrorState, LoadingState, EmptyState } from "../components/ui/PageState";
 import { BUG_SEVERITIES, BUG_STATUSES, type BugSeverity, type BugStatus } from "../types/bug";
-import type { DashboardStatus } from "../types/dashboard";
 
 const labelize = (value: string) =>
   value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -118,11 +117,11 @@ export default function DashboardPage() {
             
             {/* Steps - Mapping to fixed statuses */}
             {[
-              { label: "Open", icon: CircleDot, match: "open" },
+              { label: "Open", icon: CircleDot, match: "new" },
               { label: "In Progress", icon: Clock, match: "in_progress" },
-              { label: "In Review", icon: ShieldAlert, match: "in_review" },
-              { label: "Resolved", icon: CheckCircle2, match: "resolved" },
-            ].map((step, idx) => {
+              { label: "Awaiting QA", icon: ShieldAlert, match: "fixed" },
+              { label: "Resolved", icon: CheckCircle2, match: "closed" },
+            ].map((step) => {
               const count = dashboard.bugsByStatus.find(s => s._id === step.match)?.count || 0;
               const isActive = count > 0;
               return (
@@ -152,7 +151,7 @@ export default function DashboardPage() {
           </div>
           <div className="mt-6 pt-4 border-t border-[#DCDAD4] dark:border-white/10 flex justify-between items-center">
             <span className="text-xs text-[#686762] dark:text-[#A1A1A5]">Total in workspace</span>
-            <span className="text-sm font-semibold text-[#171717] dark:text-[#F1F0EC]">{dashboard.totalBugs}</span>
+            <p className="text-sm font-semibold text-[#171717] dark:text-[#F1F0EC]">{dashboard.totalBugs}</p>
           </div>
         </motion.article>
       </div>
@@ -204,7 +203,12 @@ export default function DashboardPage() {
                 const maxCount = Math.max(...dashboard.bugsByStatus.map(s => s.count));
                 const heightPercent = maxCount === 0 ? 0 : (row.count / maxCount) * 100;
                 return (
-                  <div key={row._id} className="flex flex-col items-center flex-1 gap-2 group">
+                  <Link
+                    key={row._id}
+                    to={`/projects?status=${encodeURIComponent(row._id)}`}
+                    aria-label={`${labelize(row._id)} ${row.count}`}
+                    className="flex flex-col items-center flex-1 gap-2 group"
+                  >
                     <span className="text-[10px] font-bold text-[#171717] dark:text-[#F1F0EC] opacity-0 group-hover:opacity-100 transition-opacity">
                       {row.count}
                     </span>
@@ -219,7 +223,7 @@ export default function DashboardPage() {
                     <span className="text-[9px] font-medium text-center text-[#686762] dark:text-[#A1A1A5] truncate w-full" title={labelize(row._id)}>
                       {labelize(row._id).split(" ")[0]}
                     </span>
-                  </div>
+                  </Link>
                 );
               })}
             </div>

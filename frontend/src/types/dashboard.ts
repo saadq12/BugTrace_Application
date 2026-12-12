@@ -21,6 +21,7 @@ export interface DashboardData {
   bugsBySeverity: DashboardSeverity[];
   openBugs: number;
   resolvedBugs: number;
+  awaitingQaBugs?: number;
   bugsByAssignee: DashboardAssignee[];
 }
 

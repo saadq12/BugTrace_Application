@@ -1,5 +1,6 @@
 
 import mongoose from "mongoose";
+import { BUG_STATUSES } from "../constants/bugStatus.js";
 
 const bugSchema = new mongoose.Schema(
   {
@@ -68,34 +69,14 @@ const bugSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: [
-        "new",
-        "under_review",
-        "assigned",
-        "in_progress",
-        "fixed",
-        "reopened",
-        "closed",
-        "rejected",
-        "duplicate",
-      ],
+      enum: BUG_STATUSES,
       default: "new",
     },
     statusHistory: [
       {
         status: {
           type: String,
-          enum: [
-            "new",
-            "under_review",
-            "assigned",
-            "in_progress",
-            "fixed",
-            "reopened",
-            "closed",
-            "rejected",
-            "duplicate",
-          ],
+          enum: BUG_STATUSES,
           required: true,
         },
         changedBy: {

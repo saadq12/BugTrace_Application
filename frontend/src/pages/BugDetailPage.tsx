@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ErrorState, EmptyState, LoadingState } from "../components/ui/PageState";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import BugBadge from "../components/bugs/BugBadge";
+import StatusDropdown from "../components/bugs/StatusDropdown";
 import {
   assignBug,
   deleteBug,
@@ -249,9 +250,10 @@ export default function BugDetailPage() {
                 { status: "closed", label: "Confirm Fixed" },
                 { status: "reopened", label: "Reopen Bug" },
               ]
+            : isQa && bug.status === "closed"
+              ? [{ status: "reopened", label: "Reopen Bug" }]
             : []
     : [];
-  const statusNoteRequired = isQa && bug?.status === "fixed";
 
   const submitEdit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -365,74 +367,20 @@ export default function BugDetailPage() {
       <motion.section initial="hidden" animate="visible" variants={fadeUp} className={`grid gap-4 p-5 sm:grid-cols-2 sm:p-6 ${panelClass}`}>
         <div>
           <p id="bug-status-label" className="mb-1.5 text-sm font-medium text-[#2C2C2E] dark:text-[#D4D4D8]">Status</p>
-          <div className="space-y-2">
-            <div aria-labelledby="bug-status-label" className="flex h-[42px] items-center rounded-xl border border-[#DCDAD4] bg-[#ECEAE3]/50 px-3.5 dark:border-white/10 dark:bg-white/5">
-              <BugBadge kind="status" value={bug.status} />
-            </div>
-            {statusNoteRequired && statusActions.some((action) => action.status === "reopened") && (
-              <div>
-                <label htmlFor="reopen-reason" className="mb-1 block text-xs font-medium text-[#686762] dark:text-[#A1A1A5]">
-                  Reopen reason
-                </label>
-                <textarea
-                  id="reopen-reason"
-                  className={`${inputClass} min-h-20 resize-y`}
-                  value={reopenReason}
-                  onChange={(event) => setReopenReason(event.target.value)}
-                  maxLength={2000}
-                  disabled={changeStatus.isPending}
-                  placeholder="Describe what remains unresolved."
-                />
-              </div>
-            )}
-            {isAssignedDeveloper && bug.status === "in_progress" && (
-              <div>
-                <label htmlFor="fix-note" className="mb-1 block text-xs font-medium text-[#686762] dark:text-[#A1A1A5]">
-                  Fix description (optional)
-                </label>
-                <textarea
-                  id="fix-note"
-                  className={`${inputClass} min-h-20 resize-y`}
-                  value={fixNote}
-                  onChange={(event) => setFixNote(event.target.value)}
-                  maxLength={2000}
-                  disabled={changeStatus.isPending}
-                />
-              </div>
-            )}
-            {statusActions.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {statusActions.map((action) => (
-                  <button
-                    key={action.status}
-                    type="button"
-                    disabled={
-                      changeStatus.isPending ||
-                      (action.status === "reopened" && !reopenReason.trim())
-                    }
-                    onClick={() => {
-                      setFormError("");
-                      changeStatus.mutate({
-                        status: action.status,
-                        ...(action.status === "fixed" && fixNote.trim()
-                          ? { note: fixNote.trim() }
-                          : {}),
-                        ...(action.status === "reopened"
-                          ? { note: reopenReason.trim() }
-                          : {}),
-                      });
-                    }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#DCDAD4] bg-white/70 px-3 py-2 text-xs font-semibold text-[#171717] transition-colors hover:bg-[#ECEAE3] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-[#F1F0EC] dark:hover:bg-white/10"
-                  >
-                    {changeStatus.isPending && changeStatus.variables?.status === action.status && (
-                      <Loader2 size={14} className="animate-spin" />
-                    )}
-                    {action.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <StatusDropdown
+            currentStatus={bug.status}
+            actions={statusActions}
+            pending={changeStatus.isPending}
+            pendingStatus={changeStatus.variables?.status}
+            reopenReason={reopenReason}
+            fixNote={fixNote}
+            onReopenReasonChange={setReopenReason}
+            onFixNoteChange={setFixNote}
+            onAction={(status, note) => {
+              setFormError("");
+              changeStatus.mutate({ status, ...(note ? { note } : {}) });
+            }}
+          />
         </div>
         
         <div>

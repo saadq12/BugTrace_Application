@@ -195,7 +195,9 @@ export default function AppLayout() {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    mobileMenuRef.current?.querySelector<HTMLElement>("a, button, select")?.focus();
+    mobileMenuRef.current
+      ?.querySelector<HTMLElement>("#mobile-workspace-switcher")
+      ?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();

@@ -2,6 +2,11 @@
 import mongoose from "mongoose";
 import Bug from "../models/bugs.model.js";
 import Membership from "../models/membership.model.js";
+import {
+  ACTIVE_BUG_STATUSES,
+  AWAITING_QA_BUG_STATUSES,
+  RESOLVED_BUG_STATUSES,
+} from "../constants/bugStatus.js";
 
 export const getDashboardStats = async (req, res) => {
   try {
@@ -55,14 +60,17 @@ export const getDashboardStats = async (req, res) => {
 
     const openBugs = await Bug.countDocuments({
       workspace: workspaceObjectId,
-      status: {
-        $nin: ["fixed", "closed", "rejected", "duplicate"],
-      },
+      status: { $in: ACTIVE_BUG_STATUSES },
     });
 
     const resolvedBugs = await Bug.countDocuments({
       workspace: workspaceObjectId,
-      status: "fixed",
+      status: { $in: RESOLVED_BUG_STATUSES },
+    });
+
+    const awaitingQaBugs = await Bug.countDocuments({
+      workspace: workspaceObjectId,
+      status: { $in: AWAITING_QA_BUG_STATUSES },
     });
 
     const bugsByAssignee = await Bug.aggregate([
@@ -107,6 +115,7 @@ export const getDashboardStats = async (req, res) => {
         bugsBySeverity,
         openBugs,
         resolvedBugs,
+        awaitingQaBugs,
         bugsByAssignee,
       },
     });

@@ -12,6 +12,10 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler } from "./middleware/errorMiddleware.js";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
+import {
+  processPendingAttachmentCleanups,
+  processPendingCascadeCleanups,
+} from "./services/cascadeCleanupService.js";
 
 
 
@@ -65,6 +69,44 @@ app.get("/health", (req, res) => {
   return res.status(isDatabaseConnected ? 200 : 503).json({
     success: isDatabaseConnected,
     status: isDatabaseConnected ? "ok" : "unavailable",
+  });
+
+  app.all("/api/internal/cleanup", async (req, res) => {
+    const configuredSecret =
+      process.env.CLEANUP_SCHEDULE_SECRET || process.env.CRON_SECRET;
+    const suppliedSecret =
+      req.get("x-cleanup-secret") ||
+      req.get("authorization")?.replace(/^Bearer\s+/i, "");
+
+    if (!configuredSecret || suppliedSecret !== configuredSecret) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized cleanup request",
+      });
+    }
+
+    try {
+      await Promise.all([
+        processPendingCascadeCleanups(),
+        processPendingAttachmentCleanups(),
+      ]);
+      return res.status(200).json({
+        success: true,
+        message: "Cleanup tasks processed",
+      });
+    } catch (error) {
+      console.error("Scheduled cleanup failed", {
+        name: error?.name || "Error",
+        code:
+          typeof error?.code === "string" || typeof error?.code === "number"
+            ? String(error.code)
+            : undefined,
+      });
+      return res.status(500).json({
+        success: false,
+        message: "Cleanup tasks failed",
+      });
+    }
   });
 });
 
