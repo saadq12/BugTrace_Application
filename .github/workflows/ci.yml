@@ -1,0 +1,68 @@
+name: BugTrace CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+      - name: Run backend integration tests
+        working-directory: backend
+        env:
+          MONGO_TEST_URL: mongodb://127.0.0.1:27017/bugtrace_ci_test
+        run: npm run test:integration
+
+      - name: Check backend JavaScript syntax
+        working-directory: backend
+        run: |
+          find src test -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --check server.js
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Type-check and build frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://api.example.invalid/api
+        run: npm run build
