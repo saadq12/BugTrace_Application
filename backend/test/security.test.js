@@ -7,6 +7,7 @@ process.env.CORS_ORIGINS =
 process.env.REQUEST_BODY_LIMIT = "100kb";
 process.env.AUTH_RATE_LIMIT_WINDOW_MS = "60000";
 process.env.AUTH_RATE_LIMIT_MAX = "2";
+process.env.CRON_SECRET = "security-test-cron-secret";
 
 const { default: app } = await import("../src/app.js");
 
@@ -70,6 +71,31 @@ test("rejects an origin outside the configured allowlist", async () => {
   const body = await response.json();
   assert.equal(body.success, false);
   assert.equal(body.message, "Origin is not allowed");
+});
+
+test("rejects unauthorized cleanup execution", async () => {
+  const savedCleanupSecret = process.env.CLEANUP_SCHEDULE_SECRET;
+  const savedCronSecret = process.env.CRON_SECRET;
+  delete process.env.CLEANUP_SCHEDULE_SECRET;
+  delete process.env.CRON_SECRET;
+  try {
+    const response = await fetch(`${baseUrl}/api/internal/cleanup`, {
+      method: "POST",
+    });
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      success: false,
+      message: "Unauthorized cleanup request",
+    });
+  } finally {
+    if (savedCleanupSecret !== undefined) {
+      process.env.CLEANUP_SCHEDULE_SECRET = savedCleanupSecret;
+    }
+    if (savedCronSecret !== undefined) {
+      process.env.CRON_SECRET = savedCronSecret;
+    }
+  }
 });
 
 test("handles CORS preflight requests", async () => {

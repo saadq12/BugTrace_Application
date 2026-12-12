@@ -44,6 +44,12 @@ export const validateEnvironment = ({
     missing.push("CORS_ORIGINS");
   }
 
+  if (isProduction &&
+      !process.env.CRON_SECRET &&
+      !process.env.CLEANUP_SCHEDULE_SECRET) {
+    missing.push("CRON_SECRET or CLEANUP_SCHEDULE_SECRET");
+  }
+
   if (process.env.CORS_ORIGINS) {
     const originPattern = isProduction
       ? /^https:\/\/[^/\s]+$/
