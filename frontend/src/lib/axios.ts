@@ -2,8 +2,18 @@
 import axios from "axios";
 import { SESSION_EXPIRED_EVENT } from "./sessionEvents";
 
+export const buildApiBaseUrl = (configuredUrl?: string): string => {
+  const apiUrl = configuredUrl?.trim().replace(/\/+$/, "");
+
+  if (!apiUrl) {
+    throw new Error("VITE_API_URL must be configured with the backend URL");
+  }
+
+  return apiUrl.endsWith("/api") ? apiUrl : `${apiUrl}/api`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: buildApiBaseUrl(import.meta.env.VITE_API_URL),
   headers: {
     "Content-Type": "application/json",
   },

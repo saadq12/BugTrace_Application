@@ -12,25 +12,24 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler } from "./middleware/errorMiddleware.js";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
+import connectDB from "./config/db.js";
+import { validateEnvironment } from "./config/env.js";
 import {
   processPendingAttachmentCleanups,
   processPendingCascadeCleanups,
 } from "./services/cascadeCleanupService.js";
 
-
-
-
 const app = express();
+let databaseReady;
 
 app.disable("x-powered-by");
 
-app.use(express.json({ limit: process.env.REQUEST_BODY_LIMIT || "100kb" }));
-app.use(express.urlencoded({
-  extended: false,
-  limit: process.env.REQUEST_BODY_LIMIT || "100kb",
-}));
-
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ||
+  (process.env.NODE_ENV === "production"
+    ? ""
+    : "http://localhost:5173,http://localhost:4173")
+)
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -43,10 +42,34 @@ app.use(cors({
 
     return callback(new Error("Origin is not allowed by CORS"));
   },
-  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+  methods: ["GET", "HEAD", "POST", "PATCH", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
 }));
 
+if (process.env.VERCEL) {
+  app.use(async (req, res, next) => {
+    validateEnvironment({
+      nodeEnv: process.env.NODE_ENV || process.env.VERCEL_ENV,
+    });
+
+    if (mongoose.connection.readyState !== 1) {
+      databaseReady ??= connectDB().catch((error) => {
+        databaseReady = undefined;
+        throw error;
+      });
+      await databaseReady;
+    }
+
+    next();
+  });
+}
+
+app.use(express.json({ limit: process.env.REQUEST_BODY_LIMIT || "100kb" }));
+app.use(express.urlencoded({
+  extended: false,
+  limit: process.env.REQUEST_BODY_LIMIT || "100kb",
+}));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/workspaces", workspaceRoutes);

@@ -42,8 +42,9 @@ The API listens on `PORT` (3000 in the example). Swagger UI is available at
 ### Frontend
 
 1. Create `frontend/.env` from `frontend/.env.example`.
-2. Set `VITE_API_URL` to the API base URL, including `/api` (local default:
-   `http://localhost:3000/api`).
+2. Set `VITE_API_URL` to the backend URL (local default:
+   `http://localhost:3000/api`). The frontend adds `/api` when it is omitted
+   and does not duplicate it when the value already ends with `/api`.
 3. Install and start the frontend:
 
    ```sh
@@ -70,6 +71,7 @@ Backend variables:
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret. |
 | `CORS_ORIGINS` | Comma-separated frontend origins; production origins must use HTTPS. |
 | `API_PUBLIC_URL` | Optional public API origin used by Swagger; set it in deployment. |
+| `CRON_SECRET` or `CLEANUP_SCHEDULE_SECRET` | Required in production to authorize scheduled cleanup. |
 | `REQUEST_BODY_LIMIT` | Express request-body limit; defaults to `100kb`. |
 | `AUTH_RATE_LIMIT_WINDOW_MS` | Authentication limiter window; defaults to 15 minutes. |
 | `AUTH_RATE_LIMIT_MAX` | Authentication requests per window; defaults to 20. |
@@ -104,12 +106,15 @@ performed by this repository workflow:
 1. Provision MongoDB reachable by the backend and restrict network access to
    the backend service.
 2. Configure a Cloudinary account for attachment storage.
-3. Deploy the backend on a Node.js host. Install with `npm ci` in `backend/`
-   and start with `npm start`. Configure all backend variables above, use a
-   strong private JWT secret, and set `NODE_ENV=production`,
-   `API_PUBLIC_URL=https://<api-host>`, and `CORS_ORIGINS=https://<frontend-host>`.
-4. Deploy `frontend/dist` as a static site. Build with `npm ci && npm run build`
-   in `frontend/`, setting `VITE_API_URL=https://<api-host>/api` at build time.
+3. Deploy the backend on Vercel with `backend/` as the project root. Configure
+   all backend variables above, use a strong private JWT secret, and set
+   `NODE_ENV=production`, `API_PUBLIC_URL=https://<api-host>`, and
+   `CORS_ORIGINS=https://<frontend-host>`.
+4. Deploy `frontend/` as a static site. Set `VITE_API_URL` at build time to
+   the backend origin (without `/api`), then build with
+   `npm ci && npm run build`. For the BugTrace production sites, use
+   `VITE_API_URL=https://backend-bugtrace-8p7l.vercel.app` and
+   `CORS_ORIGINS=https://bugtrace-app.vercel.app`.
 5. After deployment, verify `/health` returns HTTP 200, `/api-docs` points to
    the deployed API, the frontend can authenticate, and an attachment upload
    succeeds. Configure the host's health check to use `/health`.

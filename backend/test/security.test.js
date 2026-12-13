@@ -3,7 +3,7 @@ import { before, after, test } from "node:test";
 
 process.env.NODE_ENV = "test";
 process.env.CORS_ORIGINS =
-  "http://localhost:5173,http://localhost:4173";
+  " https://bugtrace-app.vercel.app , http://localhost:5173 , http://localhost:4173 ";
 process.env.REQUEST_BODY_LIMIT = "100kb";
 process.env.AUTH_RATE_LIMIT_WINDOW_MS = "60000";
 process.env.AUTH_RATE_LIMIT_MAX = "2";
@@ -47,6 +47,28 @@ test("allows a configured CORS origin", async () => {
   assert.equal(
     response.headers.get("access-control-allow-origin"),
     "http://localhost:5173",
+  );
+});
+
+test("allows the production frontend origin exactly without credentials", async () => {
+  const response = await fetch(`${baseUrl}/`, {
+    headers: { Origin: "https://bugtrace-app.vercel.app" },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(
+    response.headers.get("access-control-allow-origin"),
+    "https://bugtrace-app.vercel.app",
+  );
+  assert.equal(response.headers.get("access-control-allow-credentials"), null);
+
+  const mismatchedResponse = await fetch(`${baseUrl}/`, {
+    headers: { Origin: "https://bugtrace-app.vercel.app/" },
+  });
+  assert.equal(mismatchedResponse.status, 403);
+  assert.equal(
+    mismatchedResponse.headers.get("access-control-allow-origin"),
+    null,
   );
 });
 
@@ -100,7 +122,7 @@ test("rejects unauthorized cleanup execution", async () => {
 
 test("handles CORS preflight requests", async () => {
   for (const [origin, expectedStatus] of [
-    ["http://localhost:5173", 204],
+    ["https://bugtrace-app.vercel.app", 204],
     ["https://untrusted.example", 403],
   ]) {
     const response = await fetch(`${baseUrl}/api/auth/login`, {
@@ -113,7 +135,52 @@ test("handles CORS preflight requests", async () => {
     });
 
     assert.equal(response.status, expectedStatus);
+
+    if (expectedStatus === 204) {
+      assert.equal(
+        response.headers.get("access-control-allow-origin"),
+        origin,
+      );
+      assert.match(
+        response.headers.get("access-control-allow-methods") || "",
+        /\bPOST\b/,
+      );
+      assert.match(
+        response.headers.get("access-control-allow-headers") || "",
+        /\bauthorization\b/i,
+      );
+      assert.match(
+        response.headers.get("access-control-allow-headers") || "",
+        /\bcontent-type\b/i,
+      );
+      assert.equal(
+        response.headers.get("access-control-allow-credentials"),
+        null,
+      );
+    } else {
+      assert.equal(
+        response.headers.get("access-control-allow-origin"),
+        null,
+      );
+    }
   }
+
+  const patchResponse = await fetch(
+    `${baseUrl}/api/auth/change-password`,
+    {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://bugtrace-app.vercel.app",
+        "Access-Control-Request-Method": "PATCH",
+        "Access-Control-Request-Headers": "authorization,content-type",
+      },
+    },
+  );
+  assert.equal(patchResponse.status, 204);
+  assert.match(
+    patchResponse.headers.get("access-control-allow-methods") || "",
+    /\bPATCH\b/,
+  );
 });
 
 test("rejects invalid login input", async () => {

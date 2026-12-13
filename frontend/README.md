@@ -12,8 +12,9 @@ npm ci
 npm run dev
 ```
 
-Set `VITE_API_URL` in `.env` to the backend API base URL, including `/api`.
-Vite embeds this value in the frontend build; do not put secrets in it.
+Set `VITE_API_URL` in `.env` to the backend URL. The frontend adds `/api` if
+it is omitted and avoids duplicating an existing `/api` suffix. Vite embeds
+this value in the frontend build; do not put secrets in it.
 
 ## Verification
 
