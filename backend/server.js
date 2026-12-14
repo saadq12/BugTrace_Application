@@ -5,20 +5,24 @@ import app from "./src/app.js";
 import connectDB from "./src/config/db.js";
 import { validateEnvironment } from "./src/config/env.js";
 import { startCascadeCleanupWorker } from "./src/services/cascadeCleanupService.js";
+import { logSafeError } from "./src/utils/errorDiagnostics.js";
 
 const PORT = process.env.PORT || 5000;
+let startupStage = "environment_validation";
 
 const startServer = async () => {
   try {
     validateEnvironment();
   } catch (error) {
-    console.error(error.message);
+    logSafeError(error, { stage: startupStage });
     process.exitCode = 1;
     return;
   }
 
+  startupStage = "mongodb_connection";
   await connectDB();
 
+  startupStage = "http_server_start";
   const server = await new Promise((resolve, reject) => {
     const listener = app.listen(PORT);
     listener.once("listening", () => resolve(listener));
@@ -67,13 +71,7 @@ const startServer = async () => {
 };
 
 startServer().catch(async (error) => {
-  console.error("Server startup failed", {
-    name: error?.name || "Error",
-    code:
-      typeof error?.code === "string" || typeof error?.code === "number"
-        ? String(error.code)
-        : undefined,
-  });
+  logSafeError(error, { stage: startupStage });
   try {
     await mongoose.disconnect();
   } catch (disconnectError) {

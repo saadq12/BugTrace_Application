@@ -20,7 +20,6 @@ import {
 } from "./services/cascadeCleanupService.js";
 
 const app = express();
-let databaseReady;
 
 app.disable("x-powered-by");
 
@@ -47,22 +46,27 @@ app.use(cors({
   optionsSuccessStatus: 204,
 }));
 
-if (process.env.VERCEL) {
-  app.use(async (req, res, next) => {
+export const initializeServerlessRequest = async (_req, _res, next) => {
+  let stage = "environment_validation";
+
+  try {
     validateEnvironment({
       nodeEnv: process.env.NODE_ENV || process.env.VERCEL_ENV,
     });
 
-    if (mongoose.connection.readyState !== 1) {
-      databaseReady ??= connectDB().catch((error) => {
-        databaseReady = undefined;
-        throw error;
-      });
-      await databaseReady;
-    }
-
+    stage = "mongodb_connection";
+    await connectDB();
     next();
-  });
+  } catch (error) {
+    const initializationError =
+      error instanceof Error ? error : new Error(String(error));
+    initializationError.initializationStage = stage;
+    next(initializationError);
+  }
+};
+
+if (process.env.VERCEL) {
+  app.use(initializeServerlessRequest);
 }
 
 app.use(express.json({ limit: process.env.REQUEST_BODY_LIMIT || "100kb" }));

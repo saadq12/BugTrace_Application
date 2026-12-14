@@ -1,7 +1,7 @@
 
 import mongoose from "mongoose";
 
-const connectDB = async () => {
+const connectDatabase = async () => {
   try {
     await mongoose.connect(process.env.MONGO_DB_URL);
 
@@ -17,5 +17,27 @@ const connectDB = async () => {
     throw error;
   }
 };
+
+export const createDatabaseConnectionManager = ({
+  isConnected,
+  connect,
+}) => {
+  let connectionPromise;
+
+  return async () => {
+    if (isConnected()) return;
+
+    connectionPromise ??= Promise.resolve().then(connect).finally(() => {
+      connectionPromise = undefined;
+    });
+
+    await connectionPromise;
+  };
+};
+
+const connectDB = createDatabaseConnectionManager({
+  isConnected: () => mongoose.connection.readyState === 1,
+  connect: connectDatabase,
+});
 
 export default connectDB;

@@ -1,13 +1,29 @@
+import { logSafeError } from "../utils/errorDiagnostics.js";
+
 export const errorHandler = (err, req, res, next) => {
   if (process.env.NODE_ENV !== "test") {
-    const diagnostic = {
-      name: err.name,
-      code: err.code,
-      statusCode: err.statusCode || err.status,
+    const authorization = req.get?.("authorization");
+    const authorizationCredential =
+      typeof authorization === "string"
+        ? authorization.trim().match(/^\S+\s+(.+)$/)?.[1]
+        : undefined;
+    const requestSecrets = [
+      authorization,
+      authorizationCredential,
+      req.get?.("x-cleanup-secret"),
+      ...Object.entries(req.body || {})
+        .filter(([name]) =>
+          /(?:PASSWORD|TOKEN|SECRET|API.?KEY|CREDENTIAL)/i.test(name),
+        )
+        .map(([, value]) => value),
+    ];
+
+    logSafeError(err, {
+      stage: err.initializationStage || "express_request",
       path: req.path,
       method: req.method,
-    };
-    console.error(diagnostic);
+      redactValues: requestSecrets,
+    });
   }
 
   let statusCode = err.statusCode || err.status || 500;

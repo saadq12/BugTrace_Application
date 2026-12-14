@@ -9,7 +9,10 @@ process.env.AUTH_RATE_LIMIT_WINDOW_MS = "60000";
 process.env.AUTH_RATE_LIMIT_MAX = "2";
 process.env.CRON_SECRET = "security-test-cron-secret";
 
-const { default: app } = await import("../src/app.js");
+const {
+  default: app,
+  initializeServerlessRequest,
+} = await import("../src/app.js");
 
 let server;
 let baseUrl;
@@ -276,17 +279,26 @@ test("validates password-change fields", async () => {
   }
 });
 
-test("centralized error handling does not expose raw errors", async () => {
+test("centralized error handling logs sanitized diagnostics without exposing details to clients", async () => {
   const { errorHandler } = await import(
     "../src/middleware/errorMiddleware.js"
   );
   const previousNodeEnv = process.env.NODE_ENV;
+  const previousMongoUrl = process.env.MONGO_DB_URL;
+  const previousJwtSecret = process.env.JWT_SECRET;
+  const previousCloudinaryApiKey = process.env.CLOUDINARY_API_KEY;
+  const previousCloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET;
   const originalConsoleError = console.error;
   const diagnostics = [];
   let statusCode = 0;
   let responseBody = null;
+  process.env.MONGO_DB_URL =
+    "mongodb://diagnostic-user:diagnostic-password@db.example.test/bugtrace";
+  process.env.JWT_SECRET = "diagnostic-jwt-secret-value";
+  process.env.CLOUDINARY_API_KEY = "diagnostic-cloudinary-key";
+  process.env.CLOUDINARY_API_SECRET = "diagnostic-cloudinary-secret";
   process.env.NODE_ENV = "production";
-  console.error = (diagnostic) => diagnostics.push(diagnostic);
+  console.error = (...args) => diagnostics.push(args);
   const res = {
     status(code) {
       statusCode = code;
@@ -299,33 +311,53 @@ test("centralized error handling does not expose raw errors", async () => {
   };
 
   try {
-    errorHandler(
+    const cloudinaryBasicCredential = Buffer.from(
+      `${process.env.CLOUDINARY_API_KEY}:${process.env.CLOUDINARY_API_SECRET}`,
+    ).toString("base64");
+    const requestJwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.synthetic-signature";
+    const initializationError = Object.assign(
+      new Error(
+        `Mongo connection failed mongodb://diagnostic-user:diagnostic-password@db.example.test/bugtrace; token=diagnostic-jwt-secret-value; password=request-password; Authorization: Bearer request-jwt-token; raw JWT ${requestJwt}; Basic ${cloudinaryBasicCredential}`,
+      ),
       {
-        name: "ValidationError",
-        message: "password: raw bcrypt implementation detail",
+        initializationStage: "mongodb_connection",
+        statusCode: 503,
       },
+    );
+    errorHandler(
+      initializationError,
       {
         originalUrl: "/api/test?token=secret-token",
         path: "/api/test",
         method: "POST",
-        body: { password: "secret-password" },
+        body: { password: "request-password" },
+        get(name) {
+          return name.toLowerCase() === "authorization"
+            ? "Bearer request-jwt-token"
+            : undefined;
+        },
       },
       res,
     );
 
-    assert.equal(statusCode, 400);
-    assert.equal(responseBody.message, "Invalid request");
-    assert.doesNotMatch(JSON.stringify(responseBody), /bcrypt|raw/i);
+    assert.equal(statusCode, 500);
+    assert.equal(responseBody.message, "Internal server error");
     assert.equal(diagnostics.length, 1);
-    assert.equal(diagnostics[0].path, "/api/test");
-    assert.doesNotMatch(JSON.stringify(diagnostics), /secret-token|secret-password/);
+    const firstDiagnostic = JSON.stringify(diagnostics[0]);
+    assert.match(firstDiagnostic, /mongodb_connection/);
+    assert.match(firstDiagnostic, /Mongo connection failed/);
+    assert.match(firstDiagnostic, /stack/);
+    assert.equal(diagnostics[0][1].path, "/api/test");
+    assert.doesNotMatch(
+      JSON.stringify(diagnostics),
+      /diagnostic-password|diagnostic-jwt-secret-value|diagnostic-cloudinary-key|diagnostic-cloudinary-secret|secret-token|request-password|request-jwt-token|synthetic-signature|Basic [A-Za-z0-9+/=]+/,
+    );
 
     errorHandler(
-      {
-        name: "Error",
-        message: "database credentials and internal details",
+      Object.assign(new Error("database credentials and internal details"), {
         statusCode: 503,
-      },
+      }),
       { originalUrl: "/api/test?password=secret", path: "/api/test", method: "GET" },
       res,
     );
@@ -336,7 +368,6 @@ test("centralized error handling does not expose raw errors", async () => {
       message: "Internal server error",
     });
     assert.doesNotMatch(JSON.stringify(responseBody), /database credentials|internal details/);
-    assert.doesNotMatch(JSON.stringify(diagnostics), /secret/);
   } finally {
     console.error = originalConsoleError;
     if (previousNodeEnv === undefined) {
@@ -344,7 +375,86 @@ test("centralized error handling does not expose raw errors", async () => {
     } else {
       process.env.NODE_ENV = previousNodeEnv;
     }
+    if (previousMongoUrl === undefined) {
+      delete process.env.MONGO_DB_URL;
+    } else {
+      process.env.MONGO_DB_URL = previousMongoUrl;
+    }
+    if (previousJwtSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = previousJwtSecret;
+    }
+    if (previousCloudinaryApiKey === undefined) {
+      delete process.env.CLOUDINARY_API_KEY;
+    } else {
+      process.env.CLOUDINARY_API_KEY = previousCloudinaryApiKey;
+    }
+    if (previousCloudinaryApiSecret === undefined) {
+      delete process.env.CLOUDINARY_API_SECRET;
+    } else {
+      process.env.CLOUDINARY_API_SECRET = previousCloudinaryApiSecret;
+    }
   }
+});
+
+test("serverless initialization reports environment-validation failures by stage", async () => {
+  const previousMongoUrl = process.env.MONGO_DB_URL;
+  delete process.env.MONGO_DB_URL;
+  let initializationError;
+
+  try {
+    await initializeServerlessRequest({}, {}, (error) => {
+      initializationError = error;
+    });
+
+    assert.match(initializationError.message, /MONGO_DB_URL/);
+    assert.equal(
+      initializationError.initializationStage,
+      "environment_validation",
+    );
+  } finally {
+    if (previousMongoUrl === undefined) {
+      delete process.env.MONGO_DB_URL;
+    } else {
+      process.env.MONGO_DB_URL = previousMongoUrl;
+    }
+  }
+});
+
+test("database connection manager retries after failure and reuses a live connection", async () => {
+  const { createDatabaseConnectionManager } = await import(
+    "../src/config/db.js"
+  );
+  let connected = false;
+  let attempts = 0;
+  let resolveConnection;
+  const ensureConnection = createDatabaseConnectionManager({
+    isConnected: () => connected,
+    connect() {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error("temporary connection failure");
+      }
+      return new Promise((resolve) => {
+        resolveConnection = () => {
+          connected = true;
+          resolve();
+        };
+      });
+    },
+  });
+
+  await assert.rejects(ensureConnection(), /temporary connection failure/);
+  const firstConnection = ensureConnection();
+  const concurrentConnection = ensureConnection();
+  await Promise.resolve();
+  assert.equal(attempts, 2);
+  resolveConnection();
+  await Promise.all([firstConnection, concurrentConnection]);
+  await ensureConnection();
+
+  assert.equal(attempts, 2);
 });
 
 test("keeps the existing unauthenticated response contract", async () => {
