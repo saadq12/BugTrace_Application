@@ -82,8 +82,7 @@ export const connectDatabase = async () => {
             maxPoolSize: 10,
             serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
-            family: 4,
-            tls: true,
+            autoSelectFamily: false,
           },
         );
 
@@ -104,6 +103,17 @@ export const connectDatabase = async () => {
         const serverErrors = extractServerErrors(error);
         if (serverErrors.length > 0) {
           diagnostics.serverErrors = serverErrors;
+        }
+
+        // Log raw server states (if available) to diagnose TLS vs DNS vs auth issues.
+        if (error?.reason?.servers) {
+          diagnostics.reasonServers = Array.from(error.reason.servers.entries()).map(
+            ([address, serverError]) => ({
+              address: redactSensitiveValues(String(address)),
+              name: serverError?.name,
+              message: serverError?.message,
+            }),
+          );
         }
 
         console.error("Database connection failed", diagnostics);
