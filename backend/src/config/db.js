@@ -80,9 +80,10 @@ export const connectDatabase = async () => {
           {
             bufferCommands: false,
             maxPoolSize: 10,
-            serverSelectionTimeoutMS: 5000,
+            serverSelectionTimeoutMS: 15000,
             socketTimeoutMS: 45000,
             autoSelectFamily: false,
+            retryWrites: true,
           },
         );
 
@@ -117,6 +118,9 @@ export const connectDatabase = async () => {
         }
 
         console.error("Database connection failed", diagnostics);
+        // Do not cache a rejected promise — force the next request to retry a fresh connection.
+        cached.promise = null;
+        cached.conn = null;
         throw error;
       }
     })();
