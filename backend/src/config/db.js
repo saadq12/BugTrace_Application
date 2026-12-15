@@ -1,7 +1,47 @@
 
 import mongoose from "mongoose";
+import tls from "node:tls";
 import { inspect } from "node:util";
 import { redactSensitiveValues } from "../utils/errorDiagnostics.js";
+
+const ATLAS_HOSTS = [
+  "ac-z3ywks1-shard-00-00.rx3ipux.mongodb.net",
+  "ac-z3ywks1-shard-00-01.rx3ipux.mongodb.net",
+  "ac-z3ywks1-shard-00-02.rx3ipux.mongodb.net",
+];
+
+const testAtlasTLS = (host) =>
+  new Promise((resolve) => {
+    const socket = tls.connect({
+      host,
+      port: 27017,
+      servername: host,
+      rejectUnauthorized: true,
+      timeout: 10000,
+    });
+
+    socket.once("secureConnect", () => {
+      console.log(`TLS SUCCESS: ${host}`);
+      console.log(`TLS Protocol: ${socket.getProtocol()}`);
+      socket.destroy();
+      resolve();
+    });
+
+    socket.once("error", (error) => {
+      console.error(
+        `TLS FAILED: ${host}`,
+        error.code,
+        redactSensitiveValues(error.message)
+      );
+      resolve();
+    });
+
+    socket.once("timeout", () => {
+      console.error(`TLS TIMEOUT: ${host}`);
+      socket.destroy();
+      resolve();
+    });
+  });
 
 const sanitizeError = (error) => {
   if (!error) return null;
@@ -61,6 +101,13 @@ export const connectDatabase = async () => {
           throw new Error("MONGO_DB_URL is missing");
         }
 
+        console.log("Starting Atlas TLS diagnostics...");
+
+        await Promise.all(
+          ATLAS_HOSTS.map((host) => testAtlasTLS(host))
+        );
+
+        console.log("Atlas TLS diagnostics completed.");
         console.log("Attempting MongoDB connection...");
 
         const mongooseInstance = await mongoose.connect(
