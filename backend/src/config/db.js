@@ -3,75 +3,79 @@ import mongoose from "mongoose";
 import { redactSensitiveValues } from "../utils/errorDiagnostics.js";
 
 /**
- * Sanitizes a single topology/server error from the MongoDB driver.
- * Returns only address, name, message, and code — never credentials or URIs.
+ * Sanitize error values before logging.
  */
-const sanitizeServerError = (address, serverError) => {
-  const name =
-    typeof serverError?.name === "string" && serverError.name
-      ? serverError.name
-      : "Error";
-  const message =
-    typeof serverError?.message === "string"
-      ? serverError.message
-      : String(serverError);
-  const code =
-    typeof serverError?.code === "string" || typeof serverError?.code === "number"
-      ? String(serverError.code)
-      : undefined;
+const sanitizeError = (error) => {
+  if (!error) return null;
 
   return {
-    address: redactSensitiveValues(String(address)),
-    name: redactSensitiveValues(name),
-    message: redactSensitiveValues(message),
-    ...(code ? { code } : {}),
+    name: error.name || "Error",
+    message: redactSensitiveValues(
+      String(error.message || error)
+    ),
+    code: error.code ? String(error.code) : undefined,
+    syscall: error.syscall,
+    hostname: error.hostname,
+    address: error.address,
+    port: error.port,
   };
 };
 
 /**
- * Extracts underlying topology/server errors from a MongoDB driver error
- * (e.g. MongoServerSelectionError.reason). Covers DNS/SRV, TCP, TLS,
- * authentication, and replica-set selection failures.
+ * Extract detailed MongoDB topology diagnostics.
  */
-const extractServerErrors = (error) => {
-  if (!error?.reason || !(error.reason instanceof Map)) return [];
+const getMongoDiagnostics = (error) => {
+  const servers = error?.reason?.servers;
 
-  const serverErrors = [];
-  for (const [address, serverError] of error.reason.entries()) {
-    serverErrors.push(sanitizeServerError(address, serverError));
-  }
-  return serverErrors;
+  const serverDetails = servers
+    ? Array.from(servers.entries()).map(([address, server]) => ({
+        address: redactSensitiveValues(String(address)),
+        type: server.type || "Unknown",
+        error: sanitizeError(server.error),
+      }))
+    : [];
+
+  return {
+    name: error?.name || "Error",
+    message: redactSensitiveValues(
+      String(error?.message || error)
+    ),
+    code: error?.code ? String(error.code) : undefined,
+    cause: sanitizeError(error?.cause),
+    reasonType: error?.reason?.constructor?.name,
+    servers: serverDetails,
+  };
 };
 
 /**
- * Mongoose connection cache reused across serverless invocations.
- *
- * Stored on the global object so warm function instances (and hot reloads)
- * reuse the same connection instead of opening a new one per request,
- * which prevents connection storms and MongooseServerSelectionError in
- * Vercel's stateless environment.
- *
- * Shape: { conn: mongoose.Mongoose | null, promise: Promise | null }
+ * Mongoose connection cache.
  */
 let cached = global.mongoose;
+
 if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
+  cached = global.mongoose = {
+    conn: null,
+    promise: null,
+  };
 }
 
 /**
- * Establishes (or reuses) the Mongoose connection.
- *
- * Lazy: connects only on first call — nothing runs at module scope.
- * Concurrent calls share a single in-flight connection promise so duplicate
- * connections are never created. Resolved connections are cached in
- * cached.conn and returned directly on subsequent calls.
+ * Establish or reuse MongoDB connection.
  */
 export const connectDatabase = async () => {
-  if (cached.conn) return cached.conn;
+  if (cached.conn) {
+    return cached.conn;
+  }
 
   if (!cached.promise) {
     cached.promise = (async () => {
       try {
+        if (!process.env.MONGO_DB_URL) {
+          throw new Error("MONGO_DB_URL is missing");
+        }
+
+        console.log("Attempting MongoDB connection...");
+
         const mongooseInstance = await mongoose.connect(
           process.env.MONGO_DB_URL,
           {
@@ -79,54 +83,35 @@ export const connectDatabase = async () => {
             maxPoolSize: 10,
             serverSelectionTimeoutMS: 15000,
             socketTimeoutMS: 45000,
-            autoSelectFamily: false,
             retryWrites: true,
-          },
+          }
         );
 
         console.log("MongoDB connection established");
+
         return mongooseInstance;
       } catch (error) {
-        const diagnostics = {
-          name:
-            typeof error?.name === "string" && error.name
-              ? error.name
-              : "Error",
-          code:
-            typeof error?.code === "string" || typeof error?.code === "number"
-              ? String(error.code)
-              : undefined,
-        };
+        console.error(
+          "MongoDB detailed diagnostics:",
+          getMongoDiagnostics(error)
+        );
 
-        const serverErrors = extractServerErrors(error);
-        if (serverErrors.length > 0) {
-          diagnostics.serverErrors = serverErrors;
-        }
-
-        // Log raw server states (if available) to diagnose TLS vs DNS vs auth issues.
-        if (error?.reason?.servers) {
-          diagnostics.reasonServers = Array.from(error.reason.servers.entries()).map(
-            ([address, serverError]) => ({
-              address: redactSensitiveValues(String(address)),
-              name: serverError?.name,
-              message: serverError?.message,
-            }),
-          );
-        }
-
-        console.error("Database connection failed", diagnostics);
-        // Do not cache a rejected promise — force the next request to retry a fresh connection.
         cached.promise = null;
         cached.conn = null;
+
         throw error;
       }
     })();
   }
 
   cached.conn = await cached.promise;
+
   return cached.conn;
 };
 
+/**
+ * Database connection manager.
+ */
 export const createDatabaseConnectionManager = ({
   isConnected,
   connect,
@@ -136,9 +121,11 @@ export const createDatabaseConnectionManager = ({
   return async () => {
     if (isConnected()) return;
 
-    connectionPromise ??= Promise.resolve().then(connect).finally(() => {
-      connectionPromise = undefined;
-    });
+    connectionPromise ??= Promise.resolve()
+      .then(connect)
+      .finally(() => {
+        connectionPromise = undefined;
+      });
 
     await connectionPromise;
   };
