@@ -10,6 +10,7 @@ import commentRoutes from "./routes/commentRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler } from "./middleware/errorMiddleware.js";
+import { runMongoDiagnostics } from "./utils/mongoDiagnostics.js";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import connectDB from "./config/db.js";
@@ -97,6 +98,38 @@ app.get("/health", (req, res) => {
     success: isDatabaseConnected,
     status: isDatabaseConnected ? "ok" : "unavailable",
   });
+});
+
+// TEMPORARY — MongoDB Atlas connectivity diagnostic. REMOVE AFTER DIAGNOSIS.
+// Checks SRV/TXT DNS resolution, hostname resolution, and TCP connectivity
+// to port 27017 from the Render runtime. Protected by DIAGNOSTIC_SECRET.
+// Never logs or returns the MongoDB URI, username, or password.
+app.get("/api/internal/diagnostics/mongodb", async (req, res) => {
+  const configuredSecret = process.env.DIAGNOSTIC_SECRET;
+  const suppliedSecret =
+    req.get("x-diagnostic-secret") ||
+    req.get("authorization")?.replace(/^Bearer\s+/i, "");
+
+  if (!configuredSecret || suppliedSecret !== configuredSecret) {
+    return res.status(401).json({
+      success: false,
+      message: "Unauthorized diagnostic request",
+    });
+  }
+
+  try {
+    const diagnostic = await runMongoDiagnostics(process.env.MONGO_DB_URL);
+    return res.status(200).json({ success: true, diagnostic });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Diagnostic request failed",
+      errorCode:
+        typeof error?.code === "string" && error.code
+          ? error.code
+          : "UnknownError",
+    });
+  }
 });
 
 app.all("/api/internal/cleanup", async (req, res) => {
