@@ -44,6 +44,35 @@ const extractServerErrors = (error) => {
 };
 
 /**
+ * Redacts a MongoDB connection string for safe logging.
+ * Shows only protocol, host, and database name; masks username/password.
+ */
+const redactMongoUrl = (url) => {
+  if (!url) return "[MONGO_DB_URL not set]";
+  try {
+    const parsed = new URL(url);
+    return `${parsed.protocol}//****:****@${parsed.host}${parsed.pathname}`;
+  } catch {
+    return "[unable to parse MONGO_DB_URL]";
+  }
+};
+
+/**
+ * Fetches the instance's outbound public IP (best-effort, never throws).
+ * Used to confirm whether Render's outbound IP matches the Atlas whitelist.
+ */
+const fetchOutboundIp = async () => {
+  try {
+    const response = await fetch("https://api.ipify.org", {
+      signal: AbortSignal.timeout(5000),
+    });
+    return (await response.text()).trim() || "unknown";
+  } catch (error) {
+    return `[ip fetch failed: ${error?.message ?? String(error)}]`;
+  }
+};
+
+/**
  * Mongoose connection cache reused across serverless invocations.
  *
  * Stored on the global object so warm function instances (and hot reloads)
@@ -72,6 +101,14 @@ export const connectDatabase = async () => {
   if (!cached.promise) {
     cached.promise = (async () => {
       try {
+        // ---- Diagnostic logging (temporary, for Render IP allowlist debugging) ----
+        const outboundIp = await fetchOutboundIp();
+        console.log("[db diagnostics] connecting to MongoDB", {
+          mongoUrl: redactMongoUrl(process.env.MONGO_DB_URL),
+          outboundIp,
+        });
+        // --------------------------------------------------------------------------
+
         const mongooseInstance = await mongoose.connect(
           process.env.MONGO_DB_URL,
           {
@@ -79,6 +116,7 @@ export const connectDatabase = async () => {
             maxPoolSize: 10,
             serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
+            autoSelectFamily: false,
           },
         );
 
