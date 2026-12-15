@@ -1,10 +1,8 @@
 
 import mongoose from "mongoose";
+import { inspect } from "node:util";
 import { redactSensitiveValues } from "../utils/errorDiagnostics.js";
 
-/**
- * Sanitize error values before logging.
- */
 const sanitizeError = (error) => {
   if (!error) return null;
 
@@ -21,9 +19,6 @@ const sanitizeError = (error) => {
   };
 };
 
-/**
- * Extract detailed MongoDB topology diagnostics.
- */
 const getMongoDiagnostics = (error) => {
   const servers = error?.reason?.servers;
 
@@ -47,9 +42,6 @@ const getMongoDiagnostics = (error) => {
   };
 };
 
-/**
- * Mongoose connection cache.
- */
 let cached = global.mongoose;
 
 if (!cached) {
@@ -59,13 +51,8 @@ if (!cached) {
   };
 }
 
-/**
- * Establish or reuse MongoDB connection.
- */
 export const connectDatabase = async () => {
-  if (cached.conn) {
-    return cached.conn;
-  }
+  if (cached.conn) return cached.conn;
 
   if (!cached.promise) {
     cached.promise = (async () => {
@@ -92,8 +79,18 @@ export const connectDatabase = async () => {
         return mongooseInstance;
       } catch (error) {
         console.error(
-          "MongoDB detailed diagnostics:",
-          getMongoDiagnostics(error)
+          "MongoDB detailed diagnostics:\n",
+          inspect(
+            {
+              ...getMongoDiagnostics(error),
+              topology: error?.reason,
+            },
+            {
+              depth: null,
+              colors: false,
+              compact: false,
+            }
+          )
         );
 
         cached.promise = null;
@@ -109,9 +106,6 @@ export const connectDatabase = async () => {
   return cached.conn;
 };
 
-/**
- * Database connection manager.
- */
 export const createDatabaseConnectionManager = ({
   isConnected,
   connect,
