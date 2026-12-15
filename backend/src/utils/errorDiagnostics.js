@@ -12,7 +12,7 @@ const addSecretVariants = (secrets, value) => {
   secrets.add(Buffer.from(value).toString("base64url"));
 };
 
-const redactSensitiveValues = (value, additionalSecrets = []) => {
+export const redactSensitiveValues = (value, additionalSecrets = []) => {
   let sanitized = value;
   const secrets = new Set();
   for (const [name, secret] of Object.entries(process.env)) {
