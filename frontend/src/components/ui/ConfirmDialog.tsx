@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import BugLoader from "../common/BugLoader";
+
 interface ConfirmDialogProps {
   open: boolean;
   title: string;
@@ -99,7 +101,9 @@ export default function ConfirmDialog({
             className={tone === "danger" ? "button-danger" : "button-primary"}
             onClick={onConfirm}
             disabled={isPending}
+            aria-busy={isPending}
           >
+            {isPending && <BugLoader variant="button" />}
             {isPending ? "Please wait..." : confirmLabel}
           </button>
         </div>

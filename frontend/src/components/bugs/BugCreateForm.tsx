@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { uploadAttachments, type BugAttachment } from "../../services/attachmentService";
 import { createBug } from "../../services/bugService";
 import { getApiErrorMessage } from "../../lib/apiErrors";
+import BugLoader from "../common/BugLoader";
 import {
   BUG_FREQUENCIES,
   BUG_PRIORITIES,
@@ -248,7 +249,8 @@ export default function BugCreateForm({
         )}
         {error && <p className="form-error md:col-span-2" role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2 md:col-span-2">
-          <button type="submit" className="button-primary" disabled={mutation.isPending}>
+          <button type="submit" className="button-primary" disabled={mutation.isPending} aria-busy={mutation.isPending}>
+            {mutation.isPending && <BugLoader variant="button" />}
             {mutation.isPending ? (uploadProgress > 0 ? "Uploading and saving..." : "Saving bug...") : "Create bug"}
           </button>
           <button type="button" className="button-secondary" disabled={mutation.isPending} onClick={onCancel}>Cancel</button>

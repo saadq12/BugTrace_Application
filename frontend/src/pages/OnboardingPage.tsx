@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BriefcaseBusiness, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -8,6 +8,7 @@ import { createWorkspace } from "../services/workspaceService";
 import { getApiErrorMessage } from "../lib/apiErrors";
 import { useAuthStore } from "../stores/authStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
+import BugLoader from "../components/common/BugLoader";
 
 const panelClass = "rounded-3xl border border-[#DCDAD4] bg-white/85 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl dark:border-white/[0.09] dark:bg-[#121316]/85 dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)]";
 const inputClass = "w-full rounded-xl border border-[#DCDAD4] bg-white/60 px-3.5 py-2.5 text-sm outline-none transition-all placeholder:text-[#A1A1A5] focus:border-[#686762] focus:bg-white focus:ring-2 focus:ring-[#686762]/15 dark:border-white/10 dark:bg-[#1E2025]/60 dark:text-[#F1F0EC] dark:placeholder:text-[#68686D] dark:focus:border-[#A1A1A5] dark:focus:bg-[#1E2025] dark:focus:ring-white/10";
@@ -142,13 +143,14 @@ export default function OnboardingPage() {
             <motion.button 
               type="submit" 
               disabled={createMutation.isPending}
+              aria-busy={createMutation.isPending}
               whileHover={!createMutation.isPending ? { scale: 1.01 } : undefined}
               whileTap={!createMutation.isPending ? { scale: 0.98 } : undefined}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white"
             >
               {createMutation.isPending ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" />
+                  <BugLoader variant="button" />
                   Creating workspace...
                 </>
               ) : (

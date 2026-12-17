@@ -13,6 +13,7 @@ import ProjectBugsPage from "./pages/ProjectBugsPage";
 import BugDetailPage from "./pages/BugDetailPage";
 import WorkspaceManagementPage from "./pages/WorkspaceManagementPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import LandingPage from "./pages/LandingPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicRoute from "./routes/PublicRoute";
 import AppLayout from "./components/layout/AppLayout";
@@ -70,7 +71,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<LandingPage />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

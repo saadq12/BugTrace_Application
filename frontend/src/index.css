@@ -62,12 +62,12 @@
 }
 
 html {
-  min-width: 320px;
   background: var(--page-bg);
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background-color: var(--page-bg);

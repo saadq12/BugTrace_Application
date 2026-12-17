@@ -4,12 +4,12 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleDot,
-  Loader2,
   RotateCcw,
   Wrench,
 } from "lucide-react";
 
 import type { BugStatus } from "../../types/bug";
+import BugLoader from "../common/BugLoader";
 
 export interface StatusAction {
   status: BugStatus;
@@ -86,6 +86,7 @@ export default function StatusDropdown({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-busy={pending}
         disabled={pending || actions.length === 0}
         onClick={() => setOpen((value) => !value)}
         className="flex h-[42px] w-full items-center justify-between rounded-xl border border-[#DCDAD4] bg-white/70 px-3.5 text-sm font-semibold text-[#171717] outline-none transition-all hover:border-[#B9B7AF] hover:bg-[#F7F6F2] focus:border-[#686762] focus:ring-2 focus:ring-[#686762]/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-[#1E2025]/70 dark:text-[#F1F0EC] dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:focus:border-[#A1A1A5] dark:focus:ring-white/10"
@@ -95,7 +96,7 @@ export default function StatusDropdown({
           <span className="truncate">{labelize(currentStatus)}</span>
         </span>
         {pending ? (
-          <Loader2 size={15} className="animate-spin text-[#686762] dark:text-[#A1A1A5]" />
+          <BugLoader variant="button" />
         ) : (
           <ChevronDown
             size={15}
@@ -159,6 +160,7 @@ export default function StatusDropdown({
                   <button
                     type="button"
                     disabled={actionDisabled}
+                    aria-busy={pendingStatus === action.status}
                     onClick={() => {
                       onAction(
                         action.status,
@@ -172,7 +174,7 @@ export default function StatusDropdown({
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#2C2C2E] outline-none transition-colors hover:bg-[#ECEAE3] focus:bg-[#ECEAE3] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#D4D4D8] dark:hover:bg-white/[0.08] dark:focus:bg-white/[0.08]"
                   >
                     {pendingStatus === action.status ? (
-                      <Loader2 size={15} className="animate-spin" />
+                      <BugLoader variant="button" />
                     ) : (
                       <ActionIcon size={15} className="text-[#686762] dark:text-[#A1A1A5]" />
                     )}

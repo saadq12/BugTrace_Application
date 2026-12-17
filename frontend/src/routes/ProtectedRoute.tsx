@@ -2,6 +2,7 @@
 import { Navigate, Outlet } from "react-router";
 import { useAuthStore } from "../stores/authStore";
 import SessionInitializationFallback from "./SessionInitializationFallback";
+import BugLoader from "../components/common/BugLoader";
 
 export default function ProtectedRoute() {
   const isAuthenticated = useAuthStore(
@@ -16,7 +17,7 @@ export default function ProtectedRoute() {
   );
 
   if (isInitializing) {
-    return <div className="p-10 text-center">Loading...</div>;
+    return <BugLoader variant="fullscreen" label="Checking your session..." />;
   }
 
   if (initializationError) {

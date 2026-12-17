@@ -1,4 +1,5 @@
 import { useAuthStore } from "../stores/authStore";
+import BugLoader from "../components/common/BugLoader";
 
 export default function SessionInitializationFallback() {
   const initialize = useAuthStore((state) => state.initialize);
@@ -13,8 +14,10 @@ export default function SessionInitializationFallback() {
       <button
         type="button"
         disabled={isInitializing}
+        aria-busy={isInitializing}
         onClick={() => void initialize()}
       >
+        {isInitializing && <BugLoader variant="button" />}
         {isInitializing ? "Retrying..." : "Retry"}
       </button>
     </main>

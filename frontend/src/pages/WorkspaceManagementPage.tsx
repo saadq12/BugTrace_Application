@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, MailPlus, Save, UserMinus, Users, Loader2, AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
+import { Archive, MailPlus, Save, UserMinus, Users, AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -18,6 +18,7 @@ import { getApiErrorMessage } from "../lib/apiErrors";
 import { useAuthStore } from "../stores/authStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/PageState";
+import BugLoader from "../components/common/BugLoader";
 import type { Workspace } from "../types/workspace";
 
 const editableRoles: Exclude<Workspace["role"], "owner">[] = [
@@ -253,8 +254,8 @@ export default function WorkspaceManagementPage() {
           
           {canManage && (
             <div className="md:col-span-2 flex justify-end">
-              <button type="submit" className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={saveWorkspace.isPending}>
-                {saveWorkspace.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} 
+              <button type="submit" className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={saveWorkspace.isPending} aria-busy={saveWorkspace.isPending}>
+                {saveWorkspace.isPending ? <BugLoader variant="button" /> : <Save size={16} />}
                 {saveWorkspace.isPending ? "Saving..." : "Save workspace"}
               </button>
             </div>
@@ -269,7 +270,8 @@ export default function WorkspaceManagementPage() {
             <button 
               type="button" 
               className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition-all hover:bg-red-50 dark:border-red-500/30 dark:bg-[#1E2025] dark:text-red-400 dark:hover:bg-red-500/10" 
-              disabled={archive.isPending} 
+              disabled={archive.isPending}
+              aria-busy={archive.isPending}
               onClick={() => setConfirmation({
                 title: "Archive this workspace?",
                 description: "Workspace data and history will be preserved, but all workspace routes will be removed from active access.",
@@ -278,7 +280,7 @@ export default function WorkspaceManagementPage() {
                 onConfirm: () => archive.mutate(),
               })}
             >
-              {archive.isPending ? <Loader2 size={16} className="animate-spin" /> : <Archive size={16} />} 
+              {archive.isPending ? <BugLoader variant="button" /> : <Archive size={16} />}
               {archive.isPending ? "Archiving..." : "Archive workspace"}
             </button>
           </div>
@@ -313,8 +315,8 @@ export default function WorkspaceManagementPage() {
               <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#686762] dark:text-[#A1A1A5]" />
             </div>
             
-            <button type="submit" className="flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={inviteMember.isPending}>
-              {inviteMember.isPending && <Loader2 size={16} className="animate-spin" />}
+            <button type="submit" className="flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={inviteMember.isPending} aria-busy={inviteMember.isPending}>
+              {inviteMember.isPending && <BugLoader variant="button" />}
               {inviteMember.isPending ? "Sending..." : "Send invite"}
             </button>
           </form>
@@ -363,12 +365,19 @@ export default function WorkspaceManagementPage() {
                     <select 
                       className="w-28 appearance-none rounded-lg border border-[#DCDAD4] bg-white py-1.5 pl-3 pr-8 text-xs font-medium capitalize text-[#171717] outline-none transition-all focus:border-[#686762] focus:ring-1 focus:ring-[#686762] disabled:opacity-50 dark:border-white/10 dark:bg-[#1E2025] dark:text-[#F1F0EC] dark:focus:border-[#A1A1A5]" 
                       value={member.role} 
-                      disabled={changeRole.isPending} 
+                      disabled={changeRole.isPending}
+                      aria-busy={changeRole.isPending && changeRole.variables?.memberId === member.membershipId}
                       onChange={(event) => changeRole.mutate({ memberId: member.membershipId, role: event.target.value as Exclude<Workspace["role"], "owner"> })}
                     >
                       {editableRoles.map((role) => <option key={role} value={role}>{role}</option>)}
                     </select>
-                    <ChevronDown size={12} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#686762] dark:text-[#A1A1A5]" />
+                    {changeRole.isPending && changeRole.variables?.memberId === member.membershipId ? (
+                      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+                        <BugLoader variant="button" />
+                      </span>
+                    ) : (
+                      <ChevronDown size={12} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#686762] dark:text-[#A1A1A5]" />
+                    )}
                   </div>
                 ) : (
                   <span className="rounded-lg border border-[#DCDAD4] px-3 py-1.5 text-xs font-medium capitalize text-[#686762] dark:border-white/10 dark:text-[#A1A1A5]">
@@ -384,6 +393,7 @@ export default function WorkspaceManagementPage() {
                       ? `Revoke invitation for ${member.name}`
                       : `Remove ${member.name}`}
                     disabled={removeMember.isPending}
+                    aria-busy={removeMember.isPending && removeMember.variables === member.membershipId}
                     onClick={() => setConfirmation({
                       title: member.status === "invited"
                         ? `Revoke invitation for ${member.name}?`
@@ -398,7 +408,9 @@ export default function WorkspaceManagementPage() {
                       onConfirm: () => removeMember.mutate(member.membershipId),
                     })}
                   >
-                    {removeMember.isPending ? <Loader2 size={16} className="animate-spin" /> : <UserMinus size={16} />}
+                    {removeMember.isPending && removeMember.variables === member.membershipId
+                      ? <BugLoader variant="button" />
+                      : <UserMinus size={16} />}
                   </button>
                 )}
               </motion.li>

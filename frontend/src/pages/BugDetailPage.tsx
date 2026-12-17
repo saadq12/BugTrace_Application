@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Paperclip, Pencil, Send, Trash2, Loader2, AlertCircle, CheckCircle2, ChevronDown, FileText, User, Clock } from "lucide-react";
+import { ArrowLeft, ExternalLink, Paperclip, Pencil, Send, Trash2, AlertCircle, CheckCircle2, ChevronDown, FileText, User, Clock } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -32,6 +32,7 @@ import {
   type UpdateBugInput,
 } from "../types/bug";
 import type { BugComment } from "../types/comment";
+import BugLoader from "../components/common/BugLoader";
 
 const entityId = (value: string | { _id: string } | null | undefined) =>
   typeof value === "string" ? value : value?._id;
@@ -324,7 +325,8 @@ export default function BugDetailPage() {
             <button 
               type="button" 
               className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-600 transition-all hover:bg-red-500/20 disabled:opacity-50 dark:border-red-500/30 dark:text-red-400" 
-              disabled={removeBug.isPending} 
+              disabled={removeBug.isPending}
+              aria-busy={removeBug.isPending}
               onClick={() => setConfirmation({
                 title: `Delete ${bug.reference}?`,
                 description: "The bug, comments, and notifications will be removed. Attachment cleanup will be queued for processing.",
@@ -332,7 +334,7 @@ export default function BugDetailPage() {
                 onConfirm: () => removeBug.mutate(),
               })}
             >
-              {removeBug.isPending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Delete
+              {removeBug.isPending ? <BugLoader variant="button" /> : <Trash2 size={15} />} Delete
             </button>
           )}
         </div>
@@ -405,6 +407,7 @@ export default function BugDetailPage() {
                 className={`${inputClass} appearance-none pr-9`}
                 value={entityId(bug.assignee) ?? ""}
                 disabled={changeAssignee.isPending || membersQuery.isLoading}
+                aria-busy={changeAssignee.isPending}
                 onChange={(event) => {
                   if (event.target.value) changeAssignee.mutate(event.target.value);
                 }}
@@ -418,7 +421,7 @@ export default function BugDetailPage() {
                 ))}
               </select>
               {changeAssignee.isPending ? (
-                <Loader2 size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[#686762] dark:text-[#A1A1A5]" />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"><BugLoader variant="button" /></span>
               ) : (
                 <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#686762] dark:text-[#A1A1A5]" />
               )}
@@ -541,8 +544,8 @@ export default function BugDetailPage() {
               <button type="button" onClick={() => setEditing(false)} className="rounded-xl border border-[#DCDAD4] bg-white/60 px-5 py-2.5 text-sm font-semibold text-[#171717] transition-all hover:bg-[#ECEAE3] dark:border-white/10 dark:bg-[#1E2025]/60 dark:text-[#F1F0EC] dark:hover:bg-white/5">
                 Cancel
               </button>
-              <button type="submit" className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={saveBug.isPending}>
-                {saveBug.isPending && <Loader2 size={16} className="animate-spin" />}
+              <button type="submit" className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={saveBug.isPending} aria-busy={saveBug.isPending}>
+                {saveBug.isPending && <BugLoader variant="button" />}
                 {saveBug.isPending ? "Saving..." : "Save bug"}
               </button>
             </div>
@@ -648,7 +651,11 @@ export default function BugDetailPage() {
         </div>
         
         {commentsQuery.isLoading ? (
-          <LoadingState label="Loading comments..." />
+          <BugLoader
+            variant="inline"
+            label="Loading comments..."
+            className="min-h-0 justify-start py-3"
+          />
         ) : commentsQuery.isError ? (
           <ErrorState message={getApiErrorMessage(commentsQuery.error, "Unable to load comments.")} onRetry={() => void commentsQuery.refetch()} />
         ) : commentsQuery.data?.data.length ? (
@@ -686,8 +693,8 @@ export default function BugDetailPage() {
               required 
             />
           </div>
-          <button type="submit" className="flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={addComment.isPending}>
-            {addComment.isPending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+          <button type="submit" className="flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white" disabled={addComment.isPending} aria-busy={addComment.isPending}>
+            {addComment.isPending ? <BugLoader variant="button" /> : <Send size={16} />}
             <span className="hidden sm:inline">{addComment.isPending ? "Posting..." : "Post"}</span>
           </button>
         </form>
@@ -734,7 +741,7 @@ function CommentRow({
               disabled={deleting} 
               onClick={onDelete}
             >
-              {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+              {deleting ? <BugLoader variant="button" /> : <Trash2 size={14} />}
             </button>
           )}
         </div>

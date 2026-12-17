@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, CheckCheck, ExternalLink, Trash2, Loader2, AlertCircle } from "lucide-react";
+import { Bell, Check, CheckCheck, ExternalLink, Trash2, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/PageState";
+import BugLoader from "../components/common/BugLoader";
 import { getApiErrorMessage } from "../lib/apiErrors";
 import {
   acceptWorkspaceInvitation,
@@ -154,13 +155,14 @@ export default function NotificationsPage() {
           <button 
             type="button" 
             className="flex w-fit items-center gap-2 rounded-xl border border-[#DCDAD4] bg-white/60 px-4 py-2.5 text-sm font-semibold text-[#171717] transition-all hover:bg-[#ECEAE3] disabled:opacity-60 dark:border-white/10 dark:bg-[#1E2025]/60 dark:text-[#F1F0EC] dark:hover:bg-white/5" 
-            disabled={markAllRead.isPending} 
+            disabled={markAllRead.isPending}
+            aria-busy={markAllRead.isPending}
             onClick={() => {
               setQueryError("");
               markAllRead.mutate();
             }}
           >
-            {markAllRead.isPending ? <Loader2 size={16} className="animate-spin" /> : <CheckCheck size={16} />}
+            {markAllRead.isPending ? <BugLoader variant="button" /> : <CheckCheck size={16} />}
             {markAllRead.isPending ? "Updating..." : "Mark all as read"}
           </button>
         )}
@@ -277,6 +279,7 @@ export default function NotificationsPage() {
                       type="button"
                       className="rounded-lg bg-[#171717] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#F1F0EC] dark:text-[#0C0D0F]"
                       disabled={!workspaceId || acceptInvitation.isPending || declineInvitation.isPending}
+                      aria-busy={acceptInvitation.isPending && acceptInvitation.variables === workspaceId}
                       onClick={() => {
                         setQueryError("");
                         setActionMessage("");
@@ -284,13 +287,14 @@ export default function NotificationsPage() {
                       }}
                     >
                       {acceptInvitation.isPending && acceptInvitation.variables === workspaceId
-                        ? "Accepting..."
+                        ? <><BugLoader variant="button" /> Accepting...</>
                         : "Accept"}
                     </button>
                     <button
                       type="button"
                       className="rounded-lg border border-[#DCDAD4] px-3 py-2 text-xs font-semibold text-[#171717] disabled:opacity-50 dark:border-white/10 dark:text-[#F1F0EC]"
                       disabled={!workspaceId || acceptInvitation.isPending || declineInvitation.isPending}
+                      aria-busy={declineInvitation.isPending && declineInvitation.variables === workspaceId}
                       onClick={() => {
                         setQueryError("");
                         setActionMessage("");
@@ -298,7 +302,7 @@ export default function NotificationsPage() {
                       }}
                     >
                       {declineInvitation.isPending && declineInvitation.variables === workspaceId
-                        ? "Declining..."
+                        ? <><BugLoader variant="button" /> Declining...</>
                         : "Decline"}
                     </button>
                   </div>
@@ -309,14 +313,15 @@ export default function NotificationsPage() {
                       type="button" 
                       className="flex h-8 w-8 items-center justify-center rounded-lg text-[#686762] transition-colors hover:bg-[#ECEAE3] hover:text-[#171717] disabled:opacity-50 dark:text-[#A1A1A5] dark:hover:bg-white/10 dark:hover:text-[#F1F0EC]" 
                       aria-label="Mark as read" 
-                      disabled={markRead.isPending} 
+                      disabled={markRead.isPending}
+                      aria-busy={markRead.isPending && markRead.variables === notification._id}
                       onClick={() => {
                         setQueryError("");
                         markRead.mutate(notification._id);
                       }}
                     >
                       {markRead.isPending && markRead.variables === notification._id ? (
-                        <Loader2 size={16} className="animate-spin" />
+                        <BugLoader variant="button" />
                       ) : (
                         <Check size={16} />
                       )}
@@ -327,14 +332,15 @@ export default function NotificationsPage() {
                     type="button" 
                     className="flex h-8 w-8 items-center justify-center rounded-lg text-[#686762] transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-[#A1A1A5] dark:hover:bg-red-500/10 dark:hover:text-red-400" 
                     aria-label="Delete notification" 
-                    disabled={remove.isPending} 
+                    disabled={remove.isPending}
+                    aria-busy={remove.isPending && remove.variables === notification._id}
                     onClick={() => {
                       setQueryError("");
                       remove.mutate(notification._id);
                     }}
                   >
                     {remove.isPending && remove.variables === notification._id ? (
-                      <Loader2 size={16} className="animate-spin" />
+                      <BugLoader variant="button" />
                     ) : (
                       <Trash2 size={16} />
                     )}

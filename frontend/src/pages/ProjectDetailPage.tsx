@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArrowLeft, ExternalLink, Pencil, Loader2, Calendar, Folder, Link as LinkIcon, Bug } from "lucide-react";
+import { Archive, ArrowLeft, ExternalLink, Pencil, Calendar, Folder, Link as LinkIcon, Bug } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -9,6 +9,7 @@ import { archiveProject, getProject, updateProject } from "../services/projectSe
 import { getApiErrorMessage } from "../lib/apiErrors";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/PageState";
+import BugLoader from "../components/common/BugLoader";
 
 const panelClass = "rounded-3xl border border-[#DCDAD4] bg-white/85 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl dark:border-white/[0.09] dark:bg-[#121316]/85 dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)]";
 
@@ -138,9 +139,10 @@ export default function ProjectDetailPage() {
                 type="button"
                 className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-600 transition-all hover:bg-red-500/20 disabled:opacity-50 dark:border-red-500/30 dark:text-red-400"
                 disabled={archiveMutation.isPending}
+                aria-busy={archiveMutation.isPending}
                 onClick={() => setConfirmArchive(true)}
               >
-                {archiveMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />}
+                {archiveMutation.isPending ? <BugLoader variant="button" /> : <Archive size={15} />}
                 Archive
               </button>
             </>
@@ -216,8 +218,8 @@ export default function ProjectDetailPage() {
             </div>
             
             <div className="sm:col-span-2 flex justify-end">
-              <button type="submit" disabled={saveMutation.isPending} className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white">
-                {saveMutation.isPending && <Loader2 size={16} className="animate-spin" />}
+              <button type="submit" disabled={saveMutation.isPending} aria-busy={saveMutation.isPending} className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white">
+                {saveMutation.isPending && <BugLoader variant="button" />}
                 {saveMutation.isPending ? "Saving..." : "Save changes"}
               </button>
             </div>

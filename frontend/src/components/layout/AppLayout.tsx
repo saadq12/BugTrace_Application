@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   Check,
   Trash2,
-  Loader2,
   ExternalLink,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
@@ -32,6 +31,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { getApiErrorMessage } from "../../lib/apiErrors";
 import ThemeToggle from "../layout/ThemeToggle";
+import BugLoader from "../common/BugLoader";
 
 const workspaceNavigation = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -250,9 +250,10 @@ export default function AppLayout() {
 
   if (requiresWorkspace && workspacesQuery.isLoading) {
     return (
-      <main className="flex h-screen items-center justify-center bg-[#F4F3EF] text-[#171717] dark:bg-[#0C0D0F] dark:text-[#F1F0EC]" role="status">
-        Verifying workspace access...
-      </main>
+      <BugLoader
+        variant="fullscreen"
+        label="Verifying workspace access..."
+      />
     );
   }
 
@@ -578,9 +579,10 @@ export default function AppLayout() {
                           type="button"
                           onClick={() => markAllReadMutation.mutate()}
                           disabled={markAllReadMutation.isPending}
+                          aria-busy={markAllReadMutation.isPending}
                           className="flex items-center gap-1 text-xs font-semibold text-[#171717] hover:underline disabled:opacity-50 dark:text-[#F1F0EC]"
                         >
-                          {markAllReadMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                          {markAllReadMutation.isPending ? <BugLoader variant="button" /> : <Check size={12} />}
                           Mark all read
                         </button>
                       )}
@@ -628,10 +630,11 @@ export default function AppLayout() {
                                       type="button"
                                       onClick={() => markReadMutation.mutate(notification._id)}
                                       disabled={markReadMutation.isPending}
+                                      aria-busy={markReadMutation.isPending && markReadMutation.variables === notification._id}
                                       className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold text-[#171717] transition-colors hover:bg-[#ECEAE3] dark:text-[#F1F0EC] dark:hover:bg-white/10"
                                     >
                                       {markReadMutation.isPending && markReadMutation.variables === notification._id ? (
-                                        <Loader2 size={10} className="animate-spin" />
+                                        <BugLoader variant="button" />
                                       ) : (
                                         <Check size={10} />
                                       )}
@@ -642,10 +645,11 @@ export default function AppLayout() {
                                     type="button"
                                     onClick={() => deleteNotificationMutation.mutate(notification._id)}
                                     disabled={deleteNotificationMutation.isPending}
+                                    aria-busy={deleteNotificationMutation.isPending && deleteNotificationMutation.variables === notification._id}
                                     className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                                   >
                                     {deleteNotificationMutation.isPending && deleteNotificationMutation.variables === notification._id ? (
-                                      <Loader2 size={10} className="animate-spin" />
+                                      <BugLoader variant="button" />
                                     ) : (
                                       <Trash2 size={10} />
                                     )}
@@ -745,9 +749,11 @@ export default function AppLayout() {
         <main className="flex-1 overflow-hidden">
           <div className={`h-full overflow-y-auto p-4 sm:p-6 lg:p-8 ${panelClass}`}>
             {requiresWorkspace && !verifiedWorkspace ? (
-              <div className="py-16 text-center text-sm text-[#686762] dark:text-[#A1A1A5]" role="status">
-                Opening workspace selection...
-              </div>
+              <BugLoader
+                variant="inline"
+                label="Opening workspace selection..."
+                className="py-16"
+              />
             ) : (
               <Outlet />
             )}

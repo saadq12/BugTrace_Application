@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, FolderKanban, Plus, Search, Loader2, X } from "lucide-react";
+import { ArrowRight, FolderKanban, Plus, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -8,6 +8,7 @@ import { createProject, getProjects } from "../services/projectService";
 import { getApiErrorMessage } from "../lib/apiErrors";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/PageState";
+import BugLoader from "../components/common/BugLoader";
 
 const panelClass = "rounded-3xl border border-[#DCDAD4] bg-white/85 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl dark:border-white/[0.09] dark:bg-[#121316]/85 dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)]";
 
@@ -181,8 +182,8 @@ export default function ProjectsPage() {
               )}
               
               <div className="md:col-span-2 flex justify-end">
-                <button type="submit" disabled={createMutation.isPending} className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white">
-                  {createMutation.isPending && <Loader2 size={16} className="animate-spin" />}
+                <button type="submit" disabled={createMutation.isPending} aria-busy={createMutation.isPending} className="flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2E2E32] disabled:opacity-60 dark:bg-[#F1F0EC] dark:text-[#0C0D0F] dark:hover:bg-white">
+                  {createMutation.isPending && <BugLoader variant="button" />}
                   {createMutation.isPending ? "Creating..." : "Create project"}
                 </button>
               </div>

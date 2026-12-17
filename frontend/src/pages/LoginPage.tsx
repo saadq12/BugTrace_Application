@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AlertCircle, LoaderCircle, Mail } from "lucide-react";
+import { AlertCircle, Mail } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import axios from "axios";
 
@@ -7,6 +7,7 @@ import AuthShell from "../components/layout/AuthShell";
 import PasswordField from "../components/ui/PasswordField";
 import { loginUser } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
+import BugLoader from "../components/common/BugLoader";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -89,8 +90,8 @@ export default function LoginPage() {
           </p>
         )}
 
-        <button type="submit" className="button-primary w-full" disabled={loading}>
-          {loading && <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />}
+        <button type="submit" className="button-primary w-full" disabled={loading} aria-busy={loading}>
+          {loading && <BugLoader variant="button" />}
           {loading ? "Signing in..." : "Sign in"}
         </button>
       </form>

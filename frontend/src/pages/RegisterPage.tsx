@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { AlertCircle, LoaderCircle, Mail, UserRound } from "lucide-react";
+import { AlertCircle, Mail, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import axios from "axios";
 
 import AuthShell from "../components/layout/AuthShell";
 import PasswordField from "../components/ui/PasswordField";
 import { registerUser } from "../services/authService";
+import BugLoader from "../components/common/BugLoader";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -110,8 +111,8 @@ export default function RegisterPage() {
           </p>
         )}
 
-        <button type="submit" className="button-primary w-full" disabled={loading}>
-          {loading && <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />}
+        <button type="submit" className="button-primary w-full" disabled={loading} aria-busy={loading}>
+          {loading && <BugLoader variant="button" />}
           {loading ? "Creating account..." : "Create account"}
         </button>
       </form>

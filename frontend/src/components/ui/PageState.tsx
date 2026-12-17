@@ -1,12 +1,9 @@
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+
+import BugLoader from "../common/BugLoader";
 
 export function LoadingState({ label }: { label: string }) {
-  return (
-    <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-secondary" role="status">
-      <LoaderCircle className="animate-spin" size={18} aria-hidden="true" />
-      {label}
-    </div>
-  );
+  return <BugLoader variant="inline" label={label} />;
 }
 
 export function ErrorState({

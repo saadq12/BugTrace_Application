@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Search, ChevronDown, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Search, ChevronDown } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 
@@ -12,6 +12,7 @@ import { getBugs } from "../services/bugService";
 import { getProject } from "../services/projectService";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { BUG_STATUSES, type BugListFilters } from "../types/bug";
+import BugLoader from "../components/common/BugLoader";
 
 const labelize = (value: string) => value.replaceAll("_", " ");
 
@@ -150,14 +151,8 @@ export default function ProjectBugsPage() {
           disabled={bugQuery.isFetching}
           className="flex items-center justify-center gap-2 rounded-xl border border-[#DCDAD4] bg-[#ECEAE3] px-5 py-2.5 text-sm font-semibold text-[#171717] transition-all hover:bg-[#E5E3DC] hover:shadow-sm disabled:opacity-70 dark:border-white/10 dark:bg-white/10 dark:text-[#F1F0EC] dark:hover:bg-white/15 min-w-[100px]"
         >
-          {bugQuery.isFetching ? (
-            <>
-              <Loader2 size={16} className="animate-spin" />
-              <span>Loading</span>
-            </>
-          ) : (
-            "Search"
-          )}
+          {bugQuery.isFetching && <BugLoader variant="button" />}
+          {bugQuery.isFetching ? "Searching..." : "Search"}
         </button>
       </motion.form>
 
